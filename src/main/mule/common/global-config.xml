@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:email="http://www.mulesoft.org/schema/mule/email" xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq"
+	xmlns:os="http://www.mulesoft.org/schema/mule/os"
+	xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
+http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
+http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd">
+	<configuration doc:name="Configuration" doc:id="c43603fa-b5de-414f-8266-9a1002dde37f" defaultErrorHandler-ref="common-exception-handler" />
+	<secure-properties:config name="Secure_Properties_Config" doc:name="Secure Properties Config" doc:id="1a073f40-75e2-43f1-88c4-26a882e57544" file="properties\secure\config-dev-secure.yaml" key="1234567891234567" />
+	<configuration-properties doc:name="Configuration properties" doc:id="d3194dea-a0ea-4ef8-a552-5acbb960b885" file="properties\common\common.yaml" />
+	<configuration-properties doc:name="Configuration properties" doc:id="6ec465d2-574c-4ece-8a14-dc2b11eff135" file="properties\config-dev.yaml" />
+	<salesforce:sfdc-config name="Salesforce_Configuration" doc:name="Salesforce Config" doc:id="a71b4086-f572-49c7-8fc3-91dad8e96872">
+		<salesforce:oauth-user-pass-connection consumerKey="${secure::sf.client_id}" consumerSecret="${secure::sf.client_secret}" username="${sf.username}" password="${secure::sf.password}" securityToken="${sf.securityToken}" />
+	</salesforce:sfdc-config>
+	<os:object-store name="Object_Store" doc:name="Object store" doc:id="876c1505-441a-4742-8cfb-ba6fbdf7f614" />
+	<anypoint-mq:config name="Anypoint_MQ_Configuration" doc:name="Anypoint MQ Config" doc:id="92ec7a4e-f508-46fe-997e-4d42ec6d1bf8" >
+	<anypoint-mq:connection url="${mq.url}" clientId="${secure::mq.client_id}" clientSecret="${secure::mq.client_secret}"/>
+	</anypoint-mq:config>
+	<email:smtp-config name="Email_SMTP" doc:name="Email SMTP">
+    <email:smtp-connection 
+        host="${email.host}" 
+        port="${email.port}" 
+        user="${email.user}" 
+        password="${secure::email.password}">     
+        <email:properties>
+            <email:property key="mail.smtp.starttls.enable" value="true"/>
+        </email:properties>
+    </email:smtp-connection>
+</email:smtp-config>
+</mule>

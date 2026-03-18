@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce"
+	xmlns:shopify="http://www.mulesoft.org/schema/mule/shopify" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/shopify http://www.mulesoft.org/schema/mule/shopify/current/mule-shopify.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
+	<shopify:config name="Shopify_Connector_Config" doc:name="Shopify Connector Config" doc:id="8d73b6c5-0009-463a-9e8a-e64ed30cd053" >
+		<shopify:basic-auth-connection username="0a2e733a1625617a3dda5d2a21680e33" password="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" baseUri="https://geetika-8104.myshopify.com" />
+	</shopify:config>
+	<flow name="shopify-sf-daily-sync-poc-flow" doc:id="a3b289db-9b75-46ca-a4d4-662f499f4313" >
+		<scheduler doc:name="Every Day" doc:id="cca75285-b768-4d49-9706-37ff9ed7e9ca" >
+			<scheduling-strategy >
+				<fixed-frequency frequency="1" timeUnit="DAYS" />
+			</scheduling-strategy>
+		</scheduler>
+		<logger level="INFO" doc:name="Start" doc:id="f64d4d58-ca4c-4367-809a-91c658dd0345" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;    appName: app.name,&#10;    flowName : flow.name,&#10;    position: "Flow Start",&#10;    message: "Shopify to salesforce Bulk Job flow started",&#10;    correlationId: correlationId&#10;}]'/>
+		<ee:transform doc:name="vars: httpRequest" doc:id="3ed8a93e-6db1-4fde-b3e2-d4bc53846b87" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable resource="dwl/getShopifyData.dwl" variableName="httpRequest" />
+			</ee:variables>
+		</ee:transform>
+		<flow-ref doc:name="common-request-sub-flow" doc:id="246e28e7-6c82-49ad-a375-61cfedefe115" name="common-request-sub-flow"/>
+		<ee:transform doc:name="vars: sfData" doc:id="64679dfb-0251-4ad7-9d18-a370c2dbcdf3" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="sfData" ><![CDATA[%dw 2.0
+output application/json
+---
+(payload.data.customers.edges.node filter ((item, index) -> (item.createdAt > now() - |PT24H|)))]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<ee:transform doc:name="Data Mapping" doc:id="8b0f46df-3438-42ea-844c-4c9a8157a056" >
+			<ee:message >
+				<ee:set-payload resource="dwl/sfDataMapping.dwl" />
+			</ee:message>
+		</ee:transform>
+		<salesforce:create-job-bulk-api-v2 objectType="Customer" doc:name="Upsert Records" doc:id="5ecf19fc-64ea-4a7c-9254-eb93de3633e6" operation="upsert" lineEnding="CRLF" config-ref="Salesforce_Configuration" externalIdFieldName="external_id__c"/>
+		<ee:transform doc:name="var : jobId">
+            <ee:variables>
+                <ee:set-variable variableName="jobId"><![CDATA[output application/json --- payload.id]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+		<os:store doc:name="jobId" doc:id="d6286890-2cb0-4e3f-8542-0150b53bc0db" key="jobId" objectStore="Object_Store">
+			<os:value ><![CDATA[#[vars.jobId]]]></os:value>
+		</os:store>
+		<logger level="INFO" doc:name="End" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;    appName: app.name,&#10;    flowName : flow.name,&#10;    position: "Flow Start",&#10;    message: "Shopify to salesforce Bulk Job flow ended",&#10;    correlationId: correlationId&#10;}]' />
+	</flow>
+</mule>

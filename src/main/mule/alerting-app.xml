@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:email="http://www.mulesoft.org/schema/mule/email" xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd
+http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd">
+	<flow name="alterting-app-flow" doc:id="bef483fd-e281-4c3e-8dec-c2ec63fa2502" >
+		<anypoint-mq:subscriber doc:name="dtworld-altering-queue-ga" doc:id="9d415303-a66d-4a72-8e22-438e53c296e2" config-ref="Anypoint_MQ_Configuration" destination="${mq.destination}"/>
+		<logger level="INFO" doc:name="Start" doc:id="1a4b6860-3749-4375-8558-b77f5338dbf7" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;    appName: app.name,&#10;    flowName : flow.name,&#10;    position: "Flow Start",&#10;    message: "Alerting messages email flow started",&#10;    correlationId: correlationId&#10;}]'/>
+		<flow-ref doc:name="common-email-sub-flow" doc:id="b60b96a4-c0c9-48a7-991c-ab4e7fe305bd" name="common-email-sub-flow"/>
+		<logger level="INFO" doc:name="End" doc:id="0f231e6a-bb26-4128-85da-fe9f235ab781" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;    appName: app.name,&#10;    flowName : flow.name,&#10;    position: "Flow End",&#10;    message: "Alerting messages email flow ended",&#10;    correlationId: correlationId&#10;}]'/>
+	</flow>
+</mule>

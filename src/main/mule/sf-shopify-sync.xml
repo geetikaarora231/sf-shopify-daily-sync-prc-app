@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<flow name="sf-shopify-sync-flow" doc:id="c4c454ba-490b-45c2-8763-2be22f2e8620" >
+		<scheduler doc:name="Every Day" doc:id="75e3cb95-2962-469c-b502-6e2da5754fc4" >
+			<scheduling-strategy >
+				<fixed-frequency frequency="1" timeUnit="DAYS"/>
+			</scheduling-strategy>
+		</scheduler>
+		<logger level="INFO" doc:name="Start" doc:id="a3bc2288-ab23-4cbe-bf09-69dc47124d72" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;    appName: app.name,&#10;    flowName : flow.name,&#10;    position: "Flow Start",&#10;    message: "Salesforce to shopify Bulk Job flow started",&#10;    correlationId: correlationId&#10;}]'/>
+		<ee:transform doc:name="vars: httpRequest" doc:id="ba7f1749-2564-4188-a677-7a59bfc3ab9d" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable resource="dwl/getSfData.dwl" variableName="httpRequest" />
+			</ee:variables>
+		</ee:transform>
+		<flow-ref doc:name="common-request-sub-flow" doc:id="98c7e564-0bf3-4cfe-bd28-9629ae1d1a50" name="common-request-sub-flow"/>
+		<ee:transform doc:name="Filter Data" doc:id="1a7e09be-fd08-4b57-9a91-79a4c854b0e5" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="filteredRecords" ><![CDATA[%dw 2.0
+output application/json
+---
+payload filter ((item, index) -> item.LastModifiedDate > now() - |PT24H|)]]></ee:set-variable>
+				<ee:set-variable variableName="Ids" ><![CDATA[%dw 2.0
+output application/json
+---
+(payload filter ((item, index) -> item.LastModifiedDate > now() - |PT24H|)).external_id__c map ((item, index) -> (item splitBy ("."))[0] as Number)]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<ee:transform doc:name="vars: httpRequest" doc:id="ff62f075-dba0-4997-8949-046020fda89d" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable resource="dwl/getShopifyData.dwl" variableName="httpRequest" />
+			</ee:variables>
+		</ee:transform>
+		<flow-ref doc:name="common-request-sub-flow" doc:id="c599d201-81fa-45a7-873c-18803e1b21eb" name="common-request-sub-flow"/>
+		<ee:transform doc:name="vars: createData, updateIds, updateData" doc:id="89e6874b-a26f-4b41-b0d6-1e24167d3f6f" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable resource="dwl/createData.dwl" variableName="createData" />
+				<ee:set-variable resource="dwl/updateIds.dwl" variableName="updateIds" />
+				<ee:set-variable resource="dwl/updateData.dwl" variableName="updateData" />
+			</ee:variables>
+		</ee:transform>
+		<scatter-gather doc:name="Scatter-Gather" doc:id="cc9c5842-9344-47a4-a30d-eae1e4c422da" >
+			<route >
+				<foreach doc:name="For Each" doc:id="0d9a6465-19ed-4bef-9d58-641be4b7e34c" collection="#[vars.updateIds]">
+					<ee:transform doc:name="vars : httpRequest" doc:id="0d494bcd-8367-4e21-ae6e-f39bf5f74c93">
+			<ee:message>
+			</ee:message>
+			<ee:variables>
+							<ee:set-variable resource="dwl/updateDatahttpRequest.dwl" variableName="httpRequest" />
+			</ee:variables>
+		</ee:transform>
+					<flow-ref doc:name="common-request-sub-flow" doc:id="16f3299a-7290-4ee6-9cb6-ea06165dc496" name="common-request-sub-flow" />
+				</foreach>
+			</route>
+			<route >
+				<foreach doc:name="For Each" doc:id="06951f26-45a1-47c0-9328-5fcadbead02f" collection="#[vars.createData]">
+					<ee:transform doc:name="vars: httpRequest" doc:id="7cadaa1d-0177-4dd9-a25a-c06a6bddb4e8" >
+						<ee:message >
+						</ee:message>
+						<ee:variables >
+							<ee:set-variable resource="dwl/postShopifyDataScatherGather.dwl" variableName="httpRequest" />
+						</ee:variables>
+					</ee:transform>
+					<flow-ref doc:name="common-request-sub-flow" doc:id="ae8ee60a-db81-47a2-b129-9a03f60911de" name="common-request-sub-flow"/>
+				</foreach>
+			</route>
+		</scatter-gather>
+		<logger level="INFO" doc:name="End" doc:id="f11ce165-65a8-49b4-a97d-3671b6de5d38" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;    appName: app.name,&#10;    flowName : flow.name,&#10;    position: "Flow End",&#10;    message: "Salesforce to shopify Bulk Job flow ended",&#10;    correlationId: correlationId&#10;}]'/>
+	</flow>
+</mule>

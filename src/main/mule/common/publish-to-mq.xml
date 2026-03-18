@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:anypoint-mq="http://www.mulesoft.org/schema/mule/anypoint-mq" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/anypoint-mq http://www.mulesoft.org/schema/mule/anypoint-mq/current/mule-anypoint-mq.xsd">
+	<sub-flow name="publish-job-summary-to-mq-sub-flow" doc:id="3674bc76-6c3d-4aa9-a87b-bde4a2d0e814" >
+		<logger level="INFO" doc:name="Start" doc:id="36693500-6584-4bc9-bad5-19a67f0a7efa" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;    appName: app.name,&#10;    flowName : flow.name,&#10;    position: "Flow Start",&#10;    message: "Publish to queue started",&#10;    correlationId: correlationId&#10;}]'/>
+		<anypoint-mq:publish doc:name="altering-queue-ga" doc:id="d2f2c7d0-4217-4a74-b5b0-3f9394e6e63c" config-ref="Anypoint_MQ_Configuration" destination="${mq.destination}"/>
+		<logger level="INFO" doc:name="End" doc:id="218c8853-3c79-4440-9e92-7f75af15fed7" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;    appName: app.name,&#10;    flowName : flow.name,&#10;    position: "Flow End",&#10;    message: "Publish to queue done",&#10;    correlationId: correlationId&#10;}]'/>
+	</sub-flow>
+</mule>

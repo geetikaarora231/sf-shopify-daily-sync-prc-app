@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:email="http://www.mulesoft.org/schema/mule/email"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd">
+	<sub-flow name="common-email-sub-flow" doc:id="14253b6a-1ff4-4a27-aaae-a48ff9279cdd" >
+		<logger level="INFO" doc:name="Start" doc:id="ea02cc08-bc70-48bb-88ba-22aab04db0f2" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;    appName: app.name,&#10;    flowName : flow.name,&#10;    position: "Flow Start",&#10;    message: "Sending Email",&#10;    correlationId: vars.correlationId&#10;}]'/>
+		<email:send doc:name="Summary Of Records" doc:id="e0148f19-1312-4b74-9ba1-131c7f2617f3" config-ref="Email_SMTP" fromAddress="${email.address}" subject="Summary for successfull and failed Records">
+			<email:to-addresses >
+				<email:to-address value="geetika.arora231@gmail.com" />
+			</email:to-addresses>
+			<email:cc-addresses />
+		</email:send>
+		<logger level="INFO" doc:name="End" doc:id="f6fb59e5-dec5-478c-94d6-79bb004b4c4b" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;    appName: app.name,&#10;    flowName : flow.name,&#10;    position: "Flow End",&#10;    message: "Sending Email",&#10;    correlationId: vars.correlationId&#10;}]'/>
+	</sub-flow>
+</mule>

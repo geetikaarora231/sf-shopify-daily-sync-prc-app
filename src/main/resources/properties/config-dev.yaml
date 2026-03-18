@@ -1,0 +1,48 @@
+# Dev Configuration
+
+# Request Configuration
+sfapi:
+  host: "sf-crud-sys-api-birthh.rajrd4-1.usa-e1.cloudhub.io"
+  path: "/api/customer"
+  variablepath: "/api/customer/"
+  post:
+    method: "POST"
+  retrieve:
+    method: "GET"
+  del:
+    method: "DELETE"
+  put:
+    method: "PUT"
+    
+    
+shopifyapi:
+  host: "shopify-crud-sys-api-birthh.rajrd4-2.usa-e1.cloudhub.io"
+  path: "/api/customer"
+  variablepath: "/api/customer/"
+  post:
+    method: "POST"
+  retrieve:
+    method: "GET"
+  delete:
+    method: "DELETE"
+  put:
+    method: "PUT"
+
+
+# Salesforce Configuration    
+sf:
+  username: "geetika.arora319@agentforce.com"
+  securityToken: "dklSxS5F1GzTN8a9dg1hgoXZ"
+
+# MQ Configuration    
+mq:
+  url: "https://mq-us-east-1.anypoint.mulesoft.com/api/v1/organizations/ce235d46-115c-497c-b0e2-474afd80f5e9/environments/f4097644-dc15-44ab-a801-1a4e7c898400"
+
+# Email Configuration    
+email:
+  host: "smtp.gmail.com"
+  port: "587"
+  user: "geetika.arora@caeliusconsulting.com"
+  
+
+ 

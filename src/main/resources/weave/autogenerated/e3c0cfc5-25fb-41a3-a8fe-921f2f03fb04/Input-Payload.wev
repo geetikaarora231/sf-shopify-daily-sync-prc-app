@@ -1,0 +1,4 @@
+%dw 2.0
+
+type auto_e3c0cfc5_25fb_41a3_a8fe_921f2f03fb04_Input_Payload = {|  |}
+

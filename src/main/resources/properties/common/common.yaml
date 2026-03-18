@@ -1,0 +1,18 @@
+# Common Configuration
+
+
+# Request Configuration
+sfapi:
+  get:
+    query: "SELECT Name, external_id__c, email__c, first_name__c, last_name__c, LastModifiedById, LastModifiedDate, CreatedById, CreatedDate FROM Customer"
+
+
+# MQ Configuration  
+mq:
+  destination: "dtworld-altering-queue-ga"
+
+# EMAIL Configuration  
+email:
+  address: "geetika.arora@caeliusconsulting.com"
+  
+

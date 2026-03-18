@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:os="http://www.mulesoft.org/schema/mule/os"
+	xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
+	<flow name="bulk-job-error-handling-flow" doc:id="4b195c0b-e860-4504-884e-f23448244651" >
+		<scheduler doc:name="Every 10 mins" doc:id="75b41e66-5426-4368-be43-6d715da4ad0d" >
+			<scheduling-strategy >
+				<fixed-frequency frequency="10" timeUnit="MINUTES"/>
+			</scheduling-strategy>
+		</scheduler>
+		<logger level="INFO" doc:name="Start" doc:id="a5968652-b684-48a5-9113-53139e661a47" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;    appName: app.name,&#10;    flowName : flow.name,&#10;    position: "Flow Start",&#10;    message: "Error handling of Bulk Job flow started",&#10;    correlationId: correlationId&#10;}]'/>
+		<os:retrieve doc:name="jobId" doc:id="70c58b99-f516-4e07-8685-e3d1d505e271" key="jobId" objectStore="Object_Store" target="jobId">
+			<os:default-value ><![CDATA[""]]></os:default-value>
+		</os:retrieve>
+		<salesforce:get-job-state-bulk-api-v2 doc:name="Get Job Status" config-ref="Salesforce_Configuration" id="#[vars.jobId]" />
+		<until-successful maxRetries="5" doc:name="Until Successful" doc:id="85883c26-3598-4abe-a915-c927cdd49ba0" >
+			<choice doc:name="Job Status?">
+
+                <!-- FAILED -->
+                <when expression='#[payload.state == "Failed"]'>
+                    <salesforce:retrieve-job-unprocessed-results-bulk-v2 doc:name="Retrieve Unprocessed" config-ref="Salesforce_Configuration" id="#[vars.jobId]" target="unprocessedRecords" />
+
+                    <ee:transform doc:name="Prepare Failure Response">
+                        <ee:message>
+                            <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"unprocessedRecords": vars.unprocessedRecords default []
+}
+]]></ee:set-payload>
+                        </ee:message>
+                    </ee:transform>
+					<flow-ref doc:name="publish-job-summary-to-mq-sub-flow" doc:id="1edf32bc-32ec-47cc-b9c0-6d06c553dfd5" name="publish-job-summary-to-mq-sub-flow" />
+                </when>
+
+                <!-- COMPLETED -->
+                <when expression='#[payload.state == "JobComplete"]'>
+                    <scatter-gather doc:name="Fetch Results">
+                        <route>
+                            <salesforce:retrieve-job-successful-results-bulk-v2 doc:name="Retrieve Success" config-ref="Salesforce_Configuration" id="#[vars.jobId]" target="successfulRecords" />
+                        </route>
+                        <route>
+                            <salesforce:retrieve-job-failed-results-bulk-v2 doc:name="Retrieve Failed" config-ref="Salesforce_Configuration" id="#[vars.jobId]" target="failedResults" />
+                        </route>
+                    </scatter-gather>
+
+                    <ee:transform doc:name="Prepare Final Response">
+                        <ee:message>
+                            <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"successfulRecords": vars.successfulRecords default [],
+	"failedRecords": vars.failedResults default []
+}
+]]></ee:set-payload>
+                        </ee:message>
+                    </ee:transform>
+
+                    <flow-ref name="publish-job-summary-to-mq-sub-flow" doc:name="publish-job-summary-to-mq-sub-flow" />
+                </when>
+
+                <!-- IN PROGRESS -->
+                <otherwise>
+                    <logger level="INFO" message="Bulk job still in progress" doc:name="Log Info" />
+                    <raise-error type="CUSTOM:IN_PROGRESS" description="The bulk job is currently in progress" doc:name="CUSTOM:IN_PROGRESS" />
+                </otherwise>
+
+            </choice>
+		</until-successful>
+		<logger level="INFO" doc:name="End" doc:id="3b78137a-b746-483a-8d4a-1718fe598180" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;    appName: app.name,&#10;    flowName : flow.name,&#10;    position: "Flow End",&#10;    message: "Error handling of Bulk Job flow ended",&#10;    correlationId: correlationId&#10;}]'/>
+	</flow>
+</mule>
